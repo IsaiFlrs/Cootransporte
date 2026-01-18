@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cooperativa - Sistema de Transporte</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        .nav-tabs .nav-link.active { background-color: #0d6efd; color: white; }
+        .card-rutas { border-left: 4px solid #198754; }
+        .card-unidades { border-left: 4px solid #fd7e14; }
+        .card-tipos { border-left: 4px solid #6f42c1; }
+        .card-pasajes { border-left: 4px solid #0dcaf0; }
+        .btn-edit { margin-right: 5px; }
+        .table th, .table td { vertical-align: middle; }
+    </style>
+</head>
+<body class="bg-light">
+<div class="container py-4">
+    <h2 class="text-center mb-4"><i class="bi bi-bus-front"></i> Sistema de Gestión - Cooperativa de Transporte</h2>
+    
+    <!-- Pestañas -->
+    <ul class="nav nav-tabs mb-3">
+        <li class="nav-item"><a class="nav-link active" data-bs-toggle="tab" href="#tabPasajes"><i class="bi bi-ticket-perforated"></i> Pasajes</a></li>
+        <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#tabRutas"><i class="bi bi-signpost-2"></i> Rutas</a></li>
+        <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#tabUnidades"><i class="bi bi-bus-front"></i> Unidades</a></li>
+        <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#tabTipos"><i class="bi bi-tag"></i> Tipos/Tarifas</a></li>
+    </ul>
+
+    <div class="tab-content">
+        <!-- ==================== TAB PASAJES ==================== -->
+        <div class="tab-pane fade show active" id="tabPasajes">
+            <div class="card card-pasajes mb-3">
+                <div class="card-header bg-info text-white"><strong><i class="bi bi-plus-circle"></i> Registrar Nuevo Pasaje</strong></div>
+                <div class="card-body">
+                    <form id="formCrearPasaje" class="row g-2">
+                        <div class="col-md-3">
+                            <label class="form-label small">Ruta</label>
+                            <select name="id_ruta" id="selectRuta" class="form-select" required></select>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small">Unidad (Bus)</label>
+                            <select name="id_unidad" id="selectUnidad" class="form-select" required></select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small">Tipo de Pasaje</label>
+                            <select name="id_tipo_pasaje" id="selectTipo" class="form-select" required></select>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small">Fecha Viaje</label>
+                            <input type="date" name="fecha_viaje" class="form-control" required>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small">Hora Viaje</label>
+                            <input type="time" name="hora_viaje" class="form-control" required>
+                        </div>
+                        <div class="col-12">
+                            <button type="submit" class="btn btn-info text-white"><i class="bi bi-save"></i> Guardar Pasaje</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            <div class="card card-pasajes mb-3">
+                <div class="card-header bg-secondary text-white"><strong><i class="bi bi-funnel"></i> Filtrar Pasajes</strong></div>
+                <div class="card-body">
+                    <form id="formFiltro" class="row g-2">
+                        <div class="col-md-4">
+                            <label class="form-label small">Filtrar por Ruta</label>
+                            <select id="filtroRuta" class="form-select"><option value="">-- Todas --</option></select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small">Desde</label>
+                            <input type="date" id="fechaInicio" class="form-control">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small">Hasta</label>
+                            <input type="date" id="fechaFin" class="form-control">
+                        </div>
+                        <div class="col-md-2 d-flex align-items-end">
+                            <button type="submit" class="btn btn-secondary w-100"><i class="bi bi-search"></i> Filtrar</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+                    <strong><i class="bi bi-list-ul"></i> Listado de Pasajes (<span id="totalPasajes">0</span>)</strong>
+                    <a href="/api/pasajes/exportar/csv" class="btn btn-success btn-sm"><i class="bi bi-download"></i> Exportar CSV</a>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-dark">
+                            <tr><th>ID</th><th>N° Boleto</th><th>Ruta</th><th>Unidad</th><th>Tipo</th><th>Fecha</th><th>Hora</th><th>Valor</th><th>Acciones</th></tr>
+                        </thead>
+                        <tbody id="tablaPasajes"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== TAB RUTAS ==================== -->
+        <div class="tab-pane fade" id="tabRutas">
+            <div class="card card-rutas mb-3">
+                <div class="card-header bg-success text-white"><strong><i class="bi bi-plus-circle"></i> Crear Nueva Ruta</strong></div>
+                <div class="card-body">
+                    <form id="formRuta" class="row g-2">
+                        <div class="col-md-2">
+                            <label class="form-label small">Código</label>
+                            <input type="text" name="codigo_ruta" class="form-control" placeholder="R004" required>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small">Nombre Ruta</label>
+                            <input type="text" name="nombre" class="form-control" placeholder="Ruta Norte-Sur" required>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small">Origen</label>
+                            <input type="text" name="origen" class="form-control" placeholder="Terminal Norte" required>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small">Destino</label>
+                            <input type="text" name="destino" class="form-control" placeholder="Terminal Sur" required>
+                        </div>
+                        <div class="col-md-1">
+                            <label class="form-label small">Km</label>
+                            <input type="number" step="0.1" name="distancia_km" class="form-control">
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small">Tarifa $</label>
+                            <input type="number" step="0.01" name="tarifa_base" class="form-control" placeholder="0.35" required>
+                        </div>
+                        <div class="col-12">
+                            <button type="submit" class="btn btn-success"><i class="bi bi-save"></i> Guardar Ruta</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-header bg-dark text-white">
+                    <strong><i class="bi bi-signpost-2"></i> Rutas Registradas (<span id="totalRutas">0</span>)</strong>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-dark">
+                            <tr><th>ID</th><th>Código</th><th>Nombre</th><th>Origen</th><th>Destino</th><th>Km</th><th>Tarifa</th><th>Acciones</th></tr>
+                        </thead>
+                        <tbody id="tablaRutas"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== TAB UNIDADES ==================== -->
+        <div class="tab-pane fade" id="tabUnidades">
+            <div class="card card-unidades mb-3">
+                <div class="card-header bg-warning text-dark"><strong><i class="bi bi-plus-circle"></i> Registrar Nueva Unidad</strong></div>
+                <div class="card-body">
+                    <form id="formUnidad" class="row g-2">
+                        <div class="col-md-2">
+                            <label class="form-label small">N° Unidad</label>
+                            <input type="text" name="numero_unidad" class="form-control" placeholder="U004" required>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small">Placa</label>
+                            <input type="text" name="placa" class="form-control" placeholder="ABC-1234" required>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small">Marca</label>
+                            <input type="text" name="marca" class="form-control" placeholder="Mercedes" required>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small">Modelo</label>
+                            <input type="text" name="modelo" class="form-control" placeholder="OF-1722">
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small">Año</label>
+                            <input type="number" name="anio" class="form-control" placeholder="2020">
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small">Capacidad</label>
+                            <input type="number" name="capacidad" class="form-control" placeholder="45" required>
+                        </div>
+                        <div class="col-12">
+                            <button type="submit" class="btn btn-warning"><i class="bi bi-save"></i> Guardar Unidad</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-header bg-dark text-white">
+                    <strong><i class="bi bi-bus-front"></i> Unidades Registradas (<span id="totalUnidades">0</span>)</strong>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-dark">
+                            <tr><th>ID</th><th>N° Unidad</th><th>Placa</th><th>Marca</th><th>Modelo</th><th>Año</th><th>Capacidad</th><th>Acciones</th></tr>
+                        </thead>
+                        <tbody id="tablaUnidades"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== TAB TIPOS/TARIFAS ==================== -->
+        <div class="tab-pane fade" id="tabTipos">
+            <div class="card card-tipos mb-3">
+                <div class="card-header text-white" style="background:#6f42c1;"><strong><i class="bi bi-plus-circle"></i> Crear Tipo de Pasaje</strong></div>
+                <div class="card-body">
+                    <form id="formTipo" class="row g-2">
+                        <div class="col-md-3">
+                            <label class="form-label small">Nombre</label>
+                            <input type="text" name="nombre" class="form-control" placeholder="Estudiante" required>
+                        </div>
+                        <div class="col-md-5">
+                            <label class="form-label small">Descripción</label>
+                            <input type="text" name="descripcion" class="form-control" placeholder="Tarifa preferencial para estudiantes">
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small">% Descuento</label>
+                            <input type="number" name="descuento" class="form-control" placeholder="50" required>
+                        </div>
+                        <div class="col-md-2 d-flex align-items-end">
+                            <button type="submit" class="btn text-white w-100" style="background:#6f42c1;"><i class="bi bi-save"></i> Guardar</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-header bg-dark text-white">
+                    <strong><i class="bi bi-tag"></i> Tipos de Pasaje (<span id="totalTipos">0</span>)</strong>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-dark">
+                            <tr><th>ID</th><th>Nombre</th><th>Descripción</th><th>% Descuento</th><th>Acciones</th></tr>
+                        </thead>
+                        <tbody id="tablaTipos"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ==================== MODAL EDITAR PASAJE ==================== -->
+<div class="modal fade" id="modalPasaje" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form id="formEditarPasaje">
+                <input type="hidden" id="editPasajeId">
+                <div class="modal-header bg-info text-white">
+                    <h5 class="modal-title"><i class="bi bi-pencil"></i> Editar Pasaje</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Ruta</label>
+                        <select id="editPasajeRuta" class="form-select" required></select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Unidad</label>
+                        <select id="editPasajeUnidad" class="form-select" required></select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Tipo de Pasaje</label>
+                        <select id="editPasajeTipo" class="form-select" required></select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Fecha</label>
+                        <input type="date" id="editPasajeFecha" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Hora</label>
+                        <input type="time" id="editPasajeHora" class="form-control" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-info text-white"><i class="bi bi-save"></i> Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ==================== MODAL EDITAR RUTA ==================== -->
+<div class="modal fade" id="modalRuta" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form id="formEditarRuta">
+                <input type="hidden" id="editRutaId">
+                <div class="modal-header bg-success text-white">
+                    <h5 class="modal-title"><i class="bi bi-pencil"></i> Editar Ruta</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Código</label>
+                        <input type="text" id="editRutaCodigo" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Nombre</label>
+                        <input type="text" id="editRutaNombre" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Origen</label>
+                        <input type="text" id="editRutaOrigen" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Destino</label>
+                        <input type="text" id="editRutaDestino" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Distancia (Km)</label>
+                        <input type="number" step="0.1" id="editRutaDistancia" class="form-control">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Tarifa Base ($)</label>
+                        <input type="number" step="0.01" id="editRutaTarifa" class="form-control" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-success"><i class="bi bi-save"></i> Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ==================== MODAL EDITAR UNIDAD ==================== -->
+<div class="modal fade" id="modalUnidad" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form id="formEditarUnidad">
+                <input type="hidden" id="editUnidadId">
+                <div class="modal-header bg-warning">
+                    <h5 class="modal-title"><i class="bi bi-pencil"></i> Editar Unidad</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">N° Unidad</label>
+                        <input type="text" id="editUnidadNumero" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Placa</label>
+                        <input type="text" id="editUnidadPlaca" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Marca</label>
+                        <input type="text" id="editUnidadMarca" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Modelo</label>
+                        <input type="text" id="editUnidadModelo" class="form-control">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Año</label>
+                        <input type="number" id="editUnidadAnio" class="form-control">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Capacidad</label>
+                        <input type="number" id="editUnidadCapacidad" class="form-control" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-warning"><i class="bi bi-save"></i> Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ==================== MODAL EDITAR TIPO ==================== -->
+<div class="modal fade" id="modalTipo" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form id="formEditarTipo">
+                <input type="hidden" id="editTipoId">
+                <div class="modal-header text-white" style="background:#6f42c1;">
+                    <h5 class="modal-title"><i class="bi bi-pencil"></i> Editar Tipo de Pasaje</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Nombre</label>
+                        <input type="text" id="editTipoNombre" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Descripción</label>
+                        <input type="text" id="editTipoDescripcion" class="form-control">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">% Descuento</label>
+                        <input type="number" id="editTipoDescuento" class="form-control" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn text-white" style="background:#6f42c1;"><i class="bi bi-save"></i> Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Toast para notificaciones -->
+<div class="toast-container position-fixed bottom-0 end-0 p-3">
+    <div id="toast" class="toast" role="alert">
+        <div class="toast-header">
+            <strong class="me-auto" id="toastTitle">Notificación</strong>
+            <button type="button" class="btn-close" data-bs-dismiss="toast"></button>
+        </div>
+        <div class="toast-body" id="toastMessage"></div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+const API = '/api';
+let modalPasaje, modalRuta, modalUnidad, modalTipo, toast;
+
+// ==================== FUNCIONES UTILITARIAS ====================
+function showToast(title, message, type = 'success') {
+    const toastEl = document.getElementById('toast');
+    document.getElementById('toastTitle').textContent = title;
+    document.getElementById('toastMessage').textContent = message;
+    toastEl.className = `toast bg-${type === 'success' ? 'success' : 'danger'} text-white`;
+    toast.show();
+}
+
+async function fetchAPI(url, options = {}) {
+    try {
+        const response = await fetch(url, options);
+        return await response.json();
+    } catch (error) {
+        console.error('Error:', error);
+        showToast('Error', error.message, 'error');
+        return null;
+    }
+}
+
+// ==================== CARGAR DATOS ====================
+async function cargarTodo() {
+    await cargarRutas();
+    await cargarUnidades();
+    await cargarTipos();
+    await cargarPasajes();
+}
+
+async function cargarRutas() {
+    const data = await fetchAPI(`${API}/rutas`);
+    if (!data) return;
+    
+    document.getElementById('totalRutas').textContent = data.length;
+    
+    // Actualizar selectores
+    ['selectRuta', 'filtroRuta', 'editPasajeRuta'].forEach((id, i) => {
+        const select = document.getElementById(id);
+        select.innerHTML = i === 1 ? '<option value="">-- Todas --</option>' : '<option value="">Seleccione</option>';
+        data.forEach(r => select.innerHTML += `<option value="${r[0]}">${r[2]}</option>`);
+    });
+    
+    // Actualizar tabla
+    const tabla = document.getElementById('tablaRutas');
+    tabla.innerHTML = '';
+    data.forEach(r => {
+        tabla.innerHTML += `
+            <tr>
+                <td>${r[0]}</td>
+                <td>${r[1]}</td>
+                <td>${r[2]}</td>
+                <td>${r[3]}</td>
+                <td>${r[4]}</td>
+                <td>${r[5] || '-'}</td>
+                <td>$${r[6]}</td>
+                <td>
+                    <button class="btn btn-sm btn-outline-primary btn-edit" onclick="editarRuta(${r[0]})"><i class="bi bi-pencil"></i></button>
+                    <button class="btn btn-sm btn-outline-danger" onclick="eliminar('rutas', ${r[0]})"><i class="bi bi-trash"></i></button>
+                </td>
+            </tr>`;
+    });
+}
+
+async function cargarUnidades() {
+    const data = await fetchAPI(`${API}/unidades`);
+    if (!data) return;
+    
+    document.getElementById('totalUnidades').textContent = data.length;
+    
+    // Actualizar selectores
+    ['selectUnidad', 'editPasajeUnidad'].forEach(id => {
+        const select = document.getElementById(id);
+        select.innerHTML = '<option value="">Seleccione</option>';
+        data.forEach(u => select.innerHTML += `<option value="${u[0]}">${u[1]} - ${u[2]}</option>`);
+    });
+    
+    // Actualizar tabla
+    const tabla = document.getElementById('tablaUnidades');
+    tabla.innerHTML = '';
+    data.forEach(u => {
+        tabla.innerHTML += `
+            <tr>
+                <td>${u[0]}</td>
+                <td>${u[1]}</td>
+                <td>${u[2]}</td>
+                <td>${u[3]}</td>
+                <td>${u[4] || '-'}</td>
+                <td>${u[5] || '-'}</td>
+                <td>${u[6]}</td>
+                <td>
+                    <button class="btn btn-sm btn-outline-primary btn-edit" onclick="editarUnidad(${u[0]})"><i class="bi bi-pencil"></i></button>
+                    <button class="btn btn-sm btn-outline-danger" onclick="eliminar('unidades', ${u[0]})"><i class="bi bi-trash"></i></button>
+                </td>
+            </tr>`;
+    });
+}
+
+async function cargarTipos() {
+    const data = await fetchAPI(`${API}/tipos`);
+    if (!data) return;
+    
+    document.getElementById('totalTipos').textContent = data.length;
+    
+    // Actualizar selectores
+    ['selectTipo', 'editPasajeTipo'].forEach(id => {
+        const select = document.getElementById(id);
+        select.innerHTML = '<option value="">Seleccione</option>';
+        data.forEach(t => select.innerHTML += `<option value="${t[0]}">${t[1]} (${t[3]}%)</option>`);
+    });
+    
+    // Actualizar tabla
+    const tabla = document.getElementById('tablaTipos');
+    tabla.innerHTML = '';
+    data.forEach(t => {
+        tabla.innerHTML += `
+            <tr>
+                <td>${t[0]}</td>
+                <td>${t[1]}</td>
+                <td>${t[2] || '-'}</td>
+                <td>${t[3]}%</td>
+                <td>
+                    <button class="btn btn-sm btn-outline-primary btn-edit" onclick="editarTipo(${t[0]})"><i class="bi bi-pencil"></i></button>
+                    <button class="btn btn-sm btn-outline-danger" onclick="eliminar('tipos', ${t[0]})"><i class="bi bi-trash"></i></button>
+                </td>
+            </tr>`;
+    });
+}
+
+async function cargarPasajes(filtros = '') {
+    const data = await fetchAPI(`${API}/pasajes${filtros}`);
+    if (!data) return;
+    
+    document.getElementById('totalPasajes').textContent = data.length;
+    
+    const tabla = document.getElementById('tablaPasajes');
+    tabla.innerHTML = '';
+    data.forEach(p => {
+        tabla.innerHTML += `
+            <tr>
+                <td>${p[0]}</td>
+                <td><span class="badge bg-secondary">${p[4]}</span></td>
+                <td>${p[1]}</td>
+                <td>${p[2]}</td>
+                <td>${p[3]}</td>
+                <td>${p[5]}</td>
+                <td>${p[6]}</td>
+                <td><strong>$${p[7]?.toFixed(2) || '0.00'}</strong></td>
+                <td>
+                    <button class="btn btn-sm btn-outline-primary btn-edit" onclick="editarPasaje(${p[0]}, '${p[5]}', '${p[6]}', ${p[8]}, ${p[9]}, ${p[10]})"><i class="bi bi-pencil"></i></button>
+                    <button class="btn btn-sm btn-outline-danger" onclick="eliminar('pasajes', ${p[0]})"><i class="bi bi-trash"></i></button>
+                </td>
+            </tr>`;
+    });
+}
+
+// ==================== CREAR REGISTROS ====================
+document.getElementById('formRuta').onsubmit = async e => {
+    e.preventDefault();
+    const f = e.target;
+    const result = await fetchAPI(`${API}/rutas`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            codigo_ruta: f.codigo_ruta.value,
+            nombre: f.nombre.value,
+            origen: f.origen.value,
+            destino: f.destino.value,
+            distancia_km: f.distancia_km.value || null,
+            tarifa_base: f.tarifa_base.value
+        })
+    });
+    if (result?.success) {
+        showToast('Éxito', 'Ruta creada correctamente');
+        f.reset();
+        cargarRutas();
+    }
+};
+
+document.getElementById('formUnidad').onsubmit = async e => {
+    e.preventDefault();
+    const f = e.target;
+    const result = await fetchAPI(`${API}/unidades`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            numero_unidad: f.numero_unidad.value,
+            placa: f.placa.value,
+            marca: f.marca.value,
+            modelo: f.modelo.value || null,
+            anio: f.anio.value || null,
+            capacidad: f.capacidad.value
+        })
+    });
+    if (result?.success) {
+        showToast('Éxito', 'Unidad creada correctamente');
+        f.reset();
+        cargarUnidades();
+    }
+};
+
+document.getElementById('formTipo').onsubmit = async e => {
+    e.preventDefault();
+    const f = e.target;
+    const result = await fetchAPI(`${API}/tipos`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            nombre: f.nombre.value,
+            descripcion: f.descripcion.value || null,
+            descuento: f.descuento.value
+        })
+    });
+    if (result?.success) {
+        showToast('Éxito', 'Tipo de pasaje creado correctamente');
+        f.reset();
+        cargarTipos();
+    }
+};
+
+document.getElementById('formCrearPasaje').onsubmit = async e => {
+    e.preventDefault();
+    const f = e.target;
+    const result = await fetchAPI(`${API}/pasajes`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            id_ruta: f.id_ruta.value,
+            id_unidad: f.id_unidad.value,
+            id_tipo_pasaje: f.id_tipo_pasaje.value,
+            fecha_viaje: f.fecha_viaje.value,
+            hora_viaje: f.hora_viaje.value
+        })
+    });
+    if (result?.success) {
+        showToast('Éxito', `Pasaje creado: ${result.numero_boleto}`);
+        f.reset();
+        cargarPasajes();
+    }
+};
+
+// ==================== FILTRAR PASAJES ====================
+document.getElementById('formFiltro').onsubmit = e => {
+    e.preventDefault();
+    let filtros = '?';
+    const ruta = document.getElementById('filtroRuta').value;
+    const fechaInicio = document.getElementById('fechaInicio').value;
+    const fechaFin = document.getElementById('fechaFin').value;
+    
+    if (ruta) filtros += `id_ruta=${ruta}&`;
+    if (fechaInicio) filtros += `fecha_inicio=${fechaInicio}&`;
+    if (fechaFin) filtros += `fecha_fin=${fechaFin}`;
+    
+    cargarPasajes(filtros);
+};
+
+// ==================== EDITAR REGISTROS ====================
+async function editarRuta(id) {
+    const data = await fetchAPI(`${API}/rutas/${id}`);
+    if (!data) return;
+    
+    document.getElementById('editRutaId').value = data[0];
+    document.getElementById('editRutaCodigo').value = data[1];
+    document.getElementById('editRutaNombre').value = data[2];
+    document.getElementById('editRutaOrigen').value = data[3];
+    document.getElementById('editRutaDestino').value = data[4];
+    document.getElementById('editRutaDistancia').value = data[5] || '';
+    document.getElementById('editRutaTarifa').value = data[6];
+    modalRuta.show();
+}
+
+document.getElementById('formEditarRuta').onsubmit = async e => {
+    e.preventDefault();
+    const id = document.getElementById('editRutaId').value;
+    const result = await fetchAPI(`${API}/rutas/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            codigo_ruta: document.getElementById('editRutaCodigo').value,
+            nombre: document.getElementById('editRutaNombre').value,
+            origen: document.getElementById('editRutaOrigen').value,
+            destino: document.getElementById('editRutaDestino').value,
+            distancia_km: document.getElementById('editRutaDistancia').value || null,
+            tarifa_base: document.getElementById('editRutaTarifa').value
+        })
+    });
+    if (result?.success) {
+        showToast('Éxito', 'Ruta actualizada correctamente');
+        modalRuta.hide();
+        cargarRutas();
+    }
+};
+
+async function editarUnidad(id) {
+    const data = await fetchAPI(`${API}/unidades/${id}`);
+    if (!data) return;
+    
+    document.getElementById('editUnidadId').value = data[0];
+    document.getElementById('editUnidadNumero').value = data[1];
+    document.getElementById('editUnidadPlaca').value = data[2];
+    document.getElementById('editUnidadMarca').value = data[3];
+    document.getElementById('editUnidadModelo').value = data[4] || '';
+    document.getElementById('editUnidadAnio').value = data[5] || '';
+    document.getElementById('editUnidadCapacidad').value = data[6];
+    modalUnidad.show();
+}
+
+document.getElementById('formEditarUnidad').onsubmit = async e => {
+    e.preventDefault();
+    const id = document.getElementById('editUnidadId').value;
+    const result = await fetchAPI(`${API}/unidades/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            numero_unidad: document.getElementById('editUnidadNumero').value,
+            placa: document.getElementById('editUnidadPlaca').value,
+            marca: document.getElementById('editUnidadMarca').value,
+            modelo: document.getElementById('editUnidadModelo').value || null,
+            anio: document.getElementById('editUnidadAnio').value || null,
+            capacidad: document.getElementById('editUnidadCapacidad').value
+        })
+    });
+    if (result?.success) {
+        showToast('Éxito', 'Unidad actualizada correctamente');
+        modalUnidad.hide();
+        cargarUnidades();
+    }
+};
+
+async function editarTipo(id) {
+    const data = await fetchAPI(`${API}/tipos/${id}`);
+    if (!data) return;
+    
+    document.getElementById('editTipoId').value = data[0];
+    document.getElementById('editTipoNombre').value = data[1];
+    document.getElementById('editTipoDescripcion').value = data[2] || '';
+    document.getElementById('editTipoDescuento').value = data[3];
+    modalTipo.show();
+}
+
+document.getElementById('formEditarTipo').onsubmit = async e => {
+    e.preventDefault();
+    const id = document.getElementById('editTipoId').value;
+    const result = await fetchAPI(`${API}/tipos/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            nombre: document.getElementById('editTipoNombre').value,
+            descripcion: document.getElementById('editTipoDescripcion').value || null,
+            descuento: document.getElementById('editTipoDescuento').value
+        })
+    });
+    if (result?.success) {
+        showToast('Éxito', 'Tipo de pasaje actualizado correctamente');
+        modalTipo.hide();
+        cargarTipos();
+    }
+};
+
+function editarPasaje(id, fecha, hora, idRuta, idUnidad, idTipo) {
+    document.getElementById('editPasajeId').value = id;
+    document.getElementById('editPasajeFecha').value = fecha;
+    document.getElementById('editPasajeHora').value = hora;
+    document.getElementById('editPasajeRuta').value = idRuta;
+    document.getElementById('editPasajeUnidad').value = idUnidad;
+    document.getElementById('editPasajeTipo').value = idTipo;
+    modalPasaje.show();
+}
+
+document.getElementById('formEditarPasaje').onsubmit = async e => {
+    e.preventDefault();
+    const id = document.getElementById('editPasajeId').value;
+    const result = await fetchAPI(`${API}/pasajes/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            id_ruta: document.getElementById('editPasajeRuta').value,
+            id_unidad: document.getElementById('editPasajeUnidad').value,
+            id_tipo_pasaje: document.getElementById('editPasajeTipo').value,
+            fecha_viaje: document.getElementById('editPasajeFecha').value,
+            hora_viaje: document.getElementById('editPasajeHora').value
+        })
+    });
+    if (result?.success) {
+        showToast('Éxito', 'Pasaje actualizado correctamente');
+        modalPasaje.hide();
+        cargarPasajes();
+    }
+};
+
+// ==================== ELIMINAR REGISTROS ====================
+async function eliminar(entidad, id) {
+    const nombres = { rutas: 'ruta', unidades: 'unidad', tipos: 'tipo de pasaje', pasajes: 'pasaje' };
+    if (!confirm(`¿Está seguro de eliminar este ${nombres[entidad]}?`)) return;
+    
+    const result = await fetchAPI(`${API}/${entidad}/${id}`, { method: 'DELETE' });
+    if (result?.success) {
+        showToast('Éxito', `${nombres[entidad].charAt(0).toUpperCase() + nombres[entidad].slice(1)} eliminado correctamente`);
+        cargarTodo();
+    }
+}
+
+// ==================== INICIALIZACIÓN ====================
+window.onload = () => {
+    modalPasaje = new bootstrap.Modal(document.getElementById('modalPasaje'));
+    modalRuta = new bootstrap.Modal(document.getElementById('modalRuta'));
+    modalUnidad = new bootstrap.Modal(document.getElementById('modalUnidad'));
+    modalTipo = new bootstrap.Modal(document.getElementById('modalTipo'));
+    toast = new bootstrap.Toast(document.getElementById('toast'));
+    cargarTodo();
+};
+</script>
+</body>
+</html>
